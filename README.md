@@ -1,40 +1,23 @@
-# Next-Generation Railway Systems — Smart Railway Technology Platform
+# RailScope — Railway Technology Intelligence
 
-Full-stack Smart Railway Technology Information & Analytics Platform based on the presentation **"Next-Generation Railway Systems: Innovations, Global Trends, and Future Prospects"** (Team: Apoorva, Hymavathi Ambati, Lakshmi Poojitha Chenchu).
+Research and scenario-analysis prototype based on the repository's 2026 "Next-Generation Railway Systems" presentation. The application is not connected to live rail operations. Geographic locations are approximate public station coordinates; dashed connections, moving trains, congestion and detours are simulated.
 
 ## Architecture
+- React 19, Vite 6, Tailwind CSS 3, React Router, Recharts, Lucide and Leaflet (OpenStreetMap tiles).
+- Express 4 REST API, Mongoose/MongoDB, JWT and bcrypt, role-based administrative CRUD, Helmet, CORS and rate limiting.
+- Independent transparent mathematical/rule-based analytics module; not a trained ML model.
+- Vercel build and a single API handler preserve the frontend's same-origin /api endpoints.
 
-- `frontend/` — React 19 + Vite + Tailwind CSS v4 + React Router + Recharts + Lucide React
-- `backend/` — Node.js + Express + MongoDB (Mongoose) REST API with JWT authentication, RBAC admin routes, Helmet, CORS, and rate limiting
-- `ai-module/` — Transparent Node.js mathematical/rule-based railway analytics & simulation engine (delay prediction, predictive maintenance, congestion analysis, route optimization, and technology recommender)
+## Local setup
+1. Run Node.js 22+ and MongoDB Community Server (or a dedicated Atlas test database).
+2. Copy root .env.example to backend/.env; configure MONGODB_URI, a strong random JWT_SECRET and unique ADMIN_EMAIL / ADMIN_PASSWORD. Never commit the .env file.
+3. In backend: npm ci, then npm run dev. Startup seeds an empty technology collection. The explicit npm run seed command deletes and recreates reference records, so use it ONLY against a disposable/new database.
+4. In frontend: npm ci, then npm run dev. Open http://localhost:5173.
+5. Check http://localhost:5000/api/health then /api/overview and /api/analytics. Frontend Vite dev proxy targets 127.0.0.1:5000.
 
-## Environment Setup
+## Vercel
+Import the repository with the root directory at repository root. Vercel builds frontend/dist using npm run build; /api/* is routed to api/handler.js, and browser routes fall back to index.html.
 
-Copy `.env.example` to `backend/.env` and update values as needed:
+By default the hosted site is a **read-only demo**: it serves repository seed reference data and runs the same analytics functions, but deliberately disables account creation, authentication, feedback and CRUD writes. No credentials are required to view the public demo. A visible banner identifies this mode.
 
-```env
-PORT=5000
-MONGODB_URI=mongodb://127.0.0.1:27017/railway_tech_platform
-JWT_SECRET=change_this_to_a_strong_random_secret
-ADMIN_EMAIL=admin@railtech.local
-ADMIN_PASSWORD=RailAdmin@2026
-CLIENT_ORIGIN=http://localhost:5173
-```
-
-## Running Locally
-
-1. **Ensure MongoDB is running** (local MongoDB Community Server on `127.0.0.1:27017` or MongoDB Atlas URI in `backend/.env`).
-2. **Backend & Database Seed:**
-   ```bash
-   cd backend
-   npm install
-   npm run seed
-   npm run dev
-   ```
-3. **Frontend:**
-   ```bash
-   cd frontend
-   npm install
-   npm run dev
-   ```
-4. Open `http://localhost:5173` in your browser.
+Optional database mode: supply MONGODB_URI and JWT_SECRET (at least 32 characters) securely in Vercel, set RAIL_DATABASE_MODE=enabled, and redeploy. Use a dedicated reachable MongoDB Atlas database, safely initialize it before deploying, and configure a unique admin account privately. Do not copy the example credentials. The handler imports the existing Express application and reuses a cached database connection; it never seeds automatically in serverless mode. Validate full auth/CRUD in staging before public production use. In-memory rate limits are per-instance and need a shared production store.
