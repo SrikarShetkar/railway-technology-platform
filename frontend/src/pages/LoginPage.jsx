@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useOutletContext, Link } from 'react-router-dom';
 import { KeyRound, Lock, Mail, ShieldCheck, User, UserPlus } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import { useToast } from '../hooks/useToast';
@@ -8,6 +8,7 @@ export default function LoginPage() {
   const { login, register } = useAuth();
   const { addToast } = useToast();
   const navigate = useNavigate();
+  const { readOnlyDemo } = useOutletContext() || {};
 
   const [mode, setMode] = useState('login');
   const [form, setForm] = useState({ name: '', email: '', password: '' });
@@ -31,6 +32,7 @@ export default function LoginPage() {
     }
   };
 
+  if (readOnlyDemo) return <div className="panel max-w-md mx-auto p-6 space-y-3"><h1 className="text-xl font-semibold">Account access unavailable</h1><p className="text-sm text-slate-700">This hosted demonstration does not store accounts. Database configuration is required to enable sign-in.</p><Link className="text-blue-800 underline" to="/">Return to overview</Link></div>;
   return (
     <div className="max-w-md mx-auto py-8">
       <div className="panel rounded-lg p-7 space-y-6 border border-blue-200">
