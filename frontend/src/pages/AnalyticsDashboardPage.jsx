@@ -170,7 +170,7 @@ export default function AnalyticsDashboardPage() {
                   max={100}
                   value={delayForm.trafficDensityPct}
                   onChange={(e) => setDelayForm({ ...delayForm, trafficDensityPct: Number(e.target.value) })}
-                  className="w-full accent-cyan-400"
+                  className="w-full accent-blue-800"
                 />
               </div>
 
@@ -185,7 +185,7 @@ export default function AnalyticsDashboardPage() {
                   max={10}
                   value={delayForm.weatherSeverity}
                   onChange={(e) => setDelayForm({ ...delayForm, weatherSeverity: Number(e.target.value) })}
-                  className="w-full accent-cyan-400"
+                  className="w-full accent-blue-800"
                 />
               </div>
 
@@ -257,7 +257,7 @@ export default function AnalyticsDashboardPage() {
                   max={450}
                   value={maintForm.wheelImpactKn}
                   onChange={(e) => setMaintForm({ ...maintForm, wheelImpactKn: Number(e.target.value) })}
-                  className="w-full accent-cyan-400"
+                  className="w-full accent-blue-800"
                 />
               </div>
 
@@ -272,7 +272,7 @@ export default function AnalyticsDashboardPage() {
                   max={130}
                   value={maintForm.bearingTempC}
                   onChange={(e) => setMaintForm({ ...maintForm, bearingTempC: Number(e.target.value) })}
-                  className="w-full accent-cyan-400"
+                  className="w-full accent-blue-800"
                 />
               </div>
 
@@ -287,7 +287,7 @@ export default function AnalyticsDashboardPage() {
                   max={95}
                   value={maintForm.fiberVibrationDb}
                   onChange={(e) => setMaintForm({ ...maintForm, fiberVibrationDb: Number(e.target.value) })}
-                  className="w-full accent-cyan-400"
+                  className="w-full accent-blue-800"
                 />
               </div>
 
@@ -333,7 +333,7 @@ export default function AnalyticsDashboardPage() {
                   max={55}
                   value={congForm.trainsPerHour}
                   onChange={(e) => setCongForm({ ...congForm, trainsPerHour: Number(e.target.value) })}
-                  className="w-full accent-cyan-400"
+                  className="w-full accent-blue-800"
                 />
               </div>
 
@@ -348,7 +348,7 @@ export default function AnalyticsDashboardPage() {
                   max={100}
                   value={congForm.mixedTrafficRatioPct}
                   onChange={(e) => setCongForm({ ...congForm, mixedTrafficRatioPct: Number(e.target.value) })}
-                  className="w-full accent-cyan-400"
+                  className="w-full accent-blue-800"
                 />
               </div>
 
