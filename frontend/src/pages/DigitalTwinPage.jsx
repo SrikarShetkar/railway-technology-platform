@@ -1,24 +1,38 @@
-import { useEffect, useState } from 'react';
-import { AlertTriangle, GitBranch, Network, Pause, Play, RotateCcw, TrainFront } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import L from 'leaflet';
+import 'leaflet/dist/leaflet.css';
+import { AlertTriangle, GitBranch, LocateFixed, Maximize2, Network, Pause, Play, RotateCcw, TrainFront } from 'lucide-react';
 import { DemoBanner } from '../components/CommonUI';
 
+// Approximate public station coordinates (decimal degrees), not surveyed track geometry.
+// Sources: station articles on Wikipedia; NCRTC SKK EOI (2023) for Sarai Kale Khan.
+// All congestion values and route links below are fictional simulation inputs.
 const STATIONS = [
-  { id: 'NDLS', name: 'New Delhi Hub', x: 90, y: 165, congestion: 'High' },
-  { id: 'GZB', name: 'Ghaziabad Jn', x: 245, y: 165, congestion: 'Moderate' },
-  { id: 'MRTS', name: 'Meerut RRTS', x: 245, y: 65, congestion: 'Optimal' },
-  { id: 'TDL', name: 'Tundla Switch', x: 430, y: 165, congestion: 'High' },
-  { id: 'DFC', name: 'DFC AI Bypass', x: 430, y: 275, congestion: 'Optimal' },
-  { id: 'CNB', name: 'Kanpur Central', x: 640, y: 165, congestion: 'Moderate' },
-  { id: 'BRC', name: 'Vadodara HSR', x: 820, y: 250, congestion: 'Optimal' },
+  { id: 'NDLS', name: 'New Delhi', lat: 28.6428, lng: 77.21908, congestion: 'High' },
+  { id: 'GZB', name: 'Ghaziabad Junction', lat: 28.6505, lng: 77.4318, congestion: 'Moderate' },
+  { id: 'SKK', name: 'Sarai Kale Khan RRTS', lat: 28.590185, lng: 77.257939, congestion: 'Optimal' },
+  { id: 'GZR', name: 'Ghaziabad RRTS', lat: 28.6723652, lng: 77.4113199, congestion: 'Moderate' },
+  { id: 'MRTS', name: 'Meerut South RRTS', lat: 28.90388, lng: 77.63203, congestion: 'Optimal' },
+  { id: 'ALJN', name: 'Aligarh Junction', lat: 27.88958, lng: 78.07456, congestion: 'Optimal' },
+  { id: 'TDL', name: 'Tundla Junction', lat: 27.2077, lng: 78.2336, congestion: 'High' },
+  { id: 'KRJ', name: 'Khurja Junction', lat: 28.2078, lng: 77.8181, congestion: 'Optimal' },
+  { id: 'ETW', name: 'Etawah Junction', lat: 26.7865, lng: 79.0223, congestion: 'Optimal' },
+  { id: 'CNB', name: 'Kanpur Central', lat: 26.4539, lng: 80.3512, congestion: 'Moderate' },
+  { id: 'BRC', name: 'Vadodara Junction', lat: 22.3108, lng: 73.1809, congestion: 'Optimal' },
 ];
-
+const PRIMARY = ['NDLS', 'GZB', 'KRJ', 'ALJN', 'TDL', 'ETW', 'CNB'];
+const ALTERNATE = ['NDLS', 'GZB', 'KRJ', 'ETW', 'CNB'];
+const RRTS = ['SKK', 'GZR', 'MRTS'];
+const FREIGHT = ['GZB', 'KRJ', 'CNB', 'BRC'];
+const NORTH = STATIONS.filter(st => st.id !== 'BRC');
+const COLORS = { High: '#d97706', Moderate: '#2563eb', Optimal: '#059669', Fault: '#dc2626' };
 const INITIAL_TRAINS = [
   {
     id: 'TR-VB1',
     name: 'Vande Bharat Express (Sim)',
     tech: 'Kavach 4.0 + AI C-DAS',
-    route: ['NDLS', 'GZB', 'TDL', 'CNB'],
-    altRoute: ['NDLS', 'GZB', 'DFC', 'CNB'],
+    route: PRIMARY,
+    altRoute: ALTERNATE,
     speedKmh: 160,
     progress: 0.15,
     status: 'On Time',
@@ -28,8 +42,8 @@ const INITIAL_TRAINS = [
     id: 'TR-NB2',
     name: 'Namo Bharat RRTS (Sim)',
     tech: 'ETCS Level 2 over LTE',
-    route: ['NDLS', 'GZB', 'MRTS'],
-    altRoute: ['NDLS', 'GZB', 'MRTS'],
+    route: RRTS,
+    altRoute: RRTS,
     speedKmh: 160,
     progress: 0.45,
     status: 'On Time',
@@ -37,10 +51,10 @@ const INITIAL_TRAINS = [
   },
   {
     id: 'TR-DFC3',
-    name: 'DFCCIL Smart Freight (Sim)',
+    name: 'Freight scenario (Sim)',
     tech: 'OMRS + WILD + Edge-AI',
-    route: ['GZB', 'DFC', 'CNB', 'BRC'],
-    altRoute: ['GZB', 'DFC', 'CNB', 'BRC'],
+    route: FREIGHT,
+    altRoute: FREIGHT,
     speedKmh: 100,
     progress: 0.62,
     status: 'C-DAS Advisory',
@@ -52,19 +66,151 @@ function getStation(id) {
   return STATIONS.find((s) => s.id === id);
 }
 
-function interpolatePath(routeIds, progress) {
-  const pts = routeIds.map(getStation).filter(Boolean);
-  if (pts.length < 2) return { x: 0, y: 0 };
-  const totalSegs = pts.length - 1;
-  const scaled = Math.min(0.9999, Math.max(0, progress)) * totalSegs;
-  const segIdx = Math.floor(scaled);
-  const t = scaled - segIdx;
-  const p1 = pts[segIdx];
-  const p2 = pts[segIdx + 1];
-  return {
-    x: p1.x + (p2.x - p1.x) * t,
-    y: p1.y + (p2.y - p1.y) * t,
+function points(route) {
+  return route.map(id => { const st = getStation(id); return L.latLng(st.lat, st.lng); });
+}
+
+function interpolatePath(route, progress) {
+  const pts = points(route);
+  const lengths = pts.slice(1).map((pt, i) => pts[i].distanceTo(pt));
+  let remaining = Math.max(0, Math.min(1, progress)) * lengths.reduce((a, b) => a + b, 0);
+  for (let i = 0; i < lengths.length; i++) {
+    if (remaining <= lengths[i] || i === lengths.length - 1) {
+      const t = lengths[i] ? Math.min(1, remaining / lengths[i]) : 0;
+      return L.latLng(pts[i].lat + (pts[i+1].lat - pts[i].lat) * t, pts[i].lng + (pts[i+1].lng - pts[i].lng) * t);
+    }
+    remaining -= lengths[i];
+  }
+  return pts[0];
+}
+const trainIcon = (tr, selected) => {
+  const color = tr.status === 'Delayed' ? '#dc2626' : tr.status.includes('Rerouted') ? '#059669' : '#1e40af';
+  return L.divIcon({
+    className: '', iconSize: [32, 32], iconAnchor: [16, 16],
+    html: `<span style="display:grid;place-items:center;width:32px;height:32px;background:${color};border:2px solid white;border-radius:7px;box-shadow:0 1px 5px #0f172a66;outline:${selected ? '2px solid #0f172a' : 'none'};color:white;font-size:17px;font-weight:700" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="16" rx="4"/><path d="M5 11h14M9 19l-2 3m8-3 2 3M12 3v8"/><circle cx="9" cy="15" r="1"/><circle cx="15" cy="15" r="1"/></svg></span>`,
+  });
+};
+
+function GeographicNetwork({ trains, rerouted, faultNode, selectedTrainId, onSelectTrain }) {
+  const container = useRef(null);
+  const mapRef = useRef(null);
+  const routeLayer = useRef(null);
+  const stationsRef = useRef(new Map());
+  const trainMarkers = useRef(new Map());
+  const selectRef = useRef(onSelectTrain);
+  selectRef.current = onSelectTrain;
+  const [tileError, setTileError] = useState(false);
+  const [tileReady, setTileReady] = useState(false);
+
+  useEffect(() => {
+    const map = L.map(container.current, { scrollWheelZoom: false, zoomControl: true, maxZoom: 18 });
+    mapRef.current = map;
+    map.attributionControl.setPrefix('Leaflet');
+    const tiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>',
+    }).addTo(map);
+    tiles.on('tileerror', () => setTileError(true));
+    tiles.on('tileload', () => setTileReady(true));
+    tiles.on('loading', () => { setTileError(false); setTileReady(false); });
+    routeLayer.current = L.layerGroup().addTo(map);
+    const stationPane = map.createPane('stationPins');
+    stationPane.style.zIndex = '450';
+    for (const st of STATIONS) {
+      const marker = L.circleMarker([st.lat, st.lng], { pane: 'stationPins', radius: 6, color: COLORS[st.congestion], fillColor: '#fff', fillOpacity: 1, weight: 3 })
+        .bindTooltip(st.name, { direction: 'top', offset: [0, -7] })
+        .bindPopup(`<strong>${st.name}</strong><br>Simulated station condition: ${st.congestion}`)
+        .addTo(map);
+      stationsRef.current.set(st.id, marker);
+    }
+    map.fitBounds(NORTH.map(st => [st.lat, st.lng]), { padding: [30, 30], maxZoom: 8, animate: false });
+    L.control.scale({ imperial: false, position: 'bottomleft' }).addTo(map);
+    const observer = new ResizeObserver(() => map.invalidateSize({ pan: false }));
+    observer.observe(container.current);
+    return () => {
+      observer.disconnect();
+      map.remove();
+      mapRef.current = null;
+      routeLayer.current = null;
+      stationsRef.current.clear();
+      trainMarkers.current.clear();
+    };
+  }, []);
+
+  useEffect(() => {
+    const layer = routeLayer.current;
+    if (!layer) return;
+    layer.clearLayers();
+    function route(ids, color, label, dashArray, weight = 4) {
+      L.polyline(points(ids), { color, weight, opacity: 0.9, dashArray })
+        .bindTooltip(label, { sticky: true }).addTo(layer);
+    }
+    route(FREIGHT, '#64748b', 'Illustrative freight scenario', '3 8', 3);
+    route(RRTS, '#0891b2', 'Approximate RRTS links', '8 6');
+    route(PRIMARY, '#1e40af', 'Approximate main corridor', '8 6');
+    route(['KRJ', 'ETW'], rerouted ? '#059669' : '#64748b', 'Hypothetical detour — not a verified rail path', '3 8', rerouted ? 5 : 3);
+    if (faultNode === 'TDL') route(['ALJN', 'TDL', 'ETW'], '#dc2626', 'Simulated disruption', '5 7', 5);
+    for (const st of STATIONS) {
+      const marker = stationsRef.current.get(st.id);
+      const status = st.id === faultNode ? 'Fault' : st.congestion;
+      marker?.setStyle({ color: COLORS[status] });
+      marker?.setPopupContent(`<strong>${st.name}</strong><br>Simulated station condition: ${status}`);
+    }
+  }, [rerouted, faultNode]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    for (const tr of trains) {
+      const pos = interpolatePath(rerouted ? tr.altRoute : tr.route, tr.progress);
+      const selected = tr.id === selectedTrainId;
+      const key = `${selected}:${tr.status}`;
+      const existing = trainMarkers.current.get(tr.id);
+      if (existing) {
+        existing.marker.setLatLng(pos);
+        if (existing.key !== key) {
+          existing.marker.setIcon(trainIcon(tr, selected));
+          existing.marker.setTooltipContent(`${tr.name} · ${tr.status}`);
+          existing.key = key;
+        }
+      } else {
+        const marker = L.marker(pos, { icon: trainIcon(tr, selected), title: tr.name, alt: tr.name, keyboard: true, zIndexOffset: 200 })
+          .bindTooltip(`${tr.name} · ${tr.status}`, { direction: 'top', offset: [0, -17] })
+          .addTo(map);
+        marker.on('click', () => selectRef.current(tr.id));
+        trainMarkers.current.set(tr.id, { marker, key });
+      }
+    }
+  }, [trains, rerouted, selectedTrainId]);
+
+  const fit = (stations) => mapRef.current?.fitBounds(stations.map(st => [st.lat, st.lng]), { padding: [30, 30], maxZoom: 9, animate: false });
+  const focusTrain = () => {
+    const marker = trainMarkers.current.get(selectedTrainId)?.marker;
+    if (marker) mapRef.current?.setView(marker.getLatLng(), 9, { animate: false });
   };
+  return (
+    <section className="panel rounded-lg overflow-hidden min-w-0">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 p-4">
+        <div>
+          <h2 className="text-base font-semibold text-slate-900">Geographic network</h2>
+          <p className="text-xs text-slate-600 mt-1">Real station locations · approximate simulation links</p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" onClick={() => fit(NORTH)} className="rail-button rail-button-secondary text-xs">Northern corridor</button>
+          <button type="button" onClick={() => fit(STATIONS)} className="rail-button rail-button-secondary text-xs"><Maximize2 size={14} /> All stations</button>
+          <button type="button" onClick={focusTrain} className="rail-button rail-button-secondary text-xs"><LocateFixed size={14} /> Locate train</button>
+        </div>
+      </div>
+      <div className="relative isolate">
+        <div ref={container} className="w-full h-[420px] sm:h-[480px] xl:h-[540px] bg-slate-100" aria-label="Interactive geographic railway simulation map" />
+        {tileError && <div role="status" className="absolute z-[1000] top-3 left-14 right-3 rounded border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900">Some map tiles are unavailable. Check your internet connection; simulated station and train overlays are still visible.</div>}
+        {!tileError && !tileReady && <div role="status" className="absolute z-[1000] top-3 left-14 rounded bg-white px-3 py-2 text-xs text-slate-700 shadow">Loading geographic map…</div>}
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 border-t border-slate-200 text-xs text-slate-600">
+        <span>Dashed lines represent scenario links, not surveyed tracks. Train positions are accelerated and synthetic.</span>
+        <a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noreferrer" className="text-blue-800 underline">Report a map issue</a>
+      </div>
+    </section>
+  );
 }
 
 export default function DigitalTwinPage() {
@@ -92,6 +238,7 @@ export default function DigitalTwinPage() {
   }, [playing]);
 
   const injectDelay = () => {
+    setRerouted(false);
     setFaultNode('TDL');
     setTrains((prev) =>
       prev.map((tr) =>
@@ -110,7 +257,7 @@ export default function DigitalTwinPage() {
         tr.id === 'TR-VB1'
           ? {
               ...tr,
-              status: nextRerouted ? 'AI Rerouted (Bypass)' : faultNode ? 'Delayed' : 'On Time',
+              status: nextRerouted ? 'Rerouted (Scenario)' : faultNode ? 'Delayed' : 'On Time',
               delayMin: nextRerouted ? 2 : faultNode ? 14 : 0,
             }
           : tr
@@ -123,6 +270,7 @@ export default function DigitalTwinPage() {
     setRerouted(false);
     setTrains(INITIAL_TRAINS);
     setPlaying(true);
+    setSelectedTrainId(INITIAL_TRAINS[0].id);
   };
 
   const selectedTrain = trains.find((t) => t.id === selectedTrainId) || trains[0];
@@ -130,26 +278,25 @@ export default function DigitalTwinPage() {
   return (
     <div className="space-y-6">
       <div className="space-y-3">
-        <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-cyan-400">
+        <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-blue-800">
           <Network className="h-4 w-4" />
           Interactive Network Simulation
         </div>
-        <h1 className="font-display text-3xl font-bold text-white">
-          Railway Digital Twin Visualization
+        <h1 className="font-display text-3xl font-bold text-slate-900">
+          Network simulation
         </h1>
         <DemoBanner title="Simulated Network Twin">
-          Interactive virtual topology demonstrating real-time train movement, station congestion states,
-          bottleneck delay injection, and AI TMS / Multi-Agent route switching via the DFC bypass.
+          Public geographic basemap and approximate station locations. Train movement, congestion, delay and detours are simulated; no live GPS or verified track routing.
         </DemoBanner>
       </div>
 
       {/* Control Bar */}
-      <div className="glass-card rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+      <div className="panel rounded-lg p-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2.5">
           <button
             type="button"
             onClick={() => setPlaying((p) => !p)}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-cyan-500/20 border border-cyan-400/40 px-4 py-2 text-xs font-semibold text-cyan-200 hover:bg-cyan-500/30 transition"
+            className="inline-flex items-center gap-1.5 rounded-md bg-blue-50 border border-blue-200 px-4 py-2 text-xs font-semibold text-blue-800 hover:bg-blue-50 transition"
           >
             {playing ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
             {playing ? 'Pause Twin' : 'Resume Twin'}
@@ -158,187 +305,60 @@ export default function DigitalTwinPage() {
           <button
             type="button"
             onClick={injectDelay}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-amber-500/15 border border-amber-400/35 px-4 py-2 text-xs font-semibold text-amber-200 hover:bg-amber-500/25 transition"
+            className="inline-flex items-center gap-1.5 rounded-md bg-amber-500/15 border border-amber-400/35 px-4 py-2 text-xs font-semibold text-amber-800 hover:bg-amber-500/25 transition"
           >
             <AlertTriangle className="h-4 w-4" />
-            Simulate Tundla Bottleneck
+            Inject bottleneck
           </button>
 
           <button
             type="button"
             onClick={toggleRouteSwitch}
-            className={`inline-flex items-center gap-1.5 rounded-xl border px-4 py-2 text-xs font-semibold transition ${
+            className={`inline-flex items-center gap-1.5 rounded-md border px-4 py-2 text-xs font-semibold transition ${
               rerouted
-                ? 'bg-emerald-500/20 border-emerald-400 text-emerald-200'
-                : 'bg-blue-500/15 border-blue-400/35 text-blue-200 hover:bg-blue-500/25'
+                ? 'bg-emerald-500/20 border-emerald-400 text-emerald-800'
+                : 'bg-blue-50 border-blue-400/35 text-blue-800 hover:bg-blue-50'
             }`}
           >
             <GitBranch className="h-4 w-4" />
-            {rerouted ? 'AI Bypass Active (Restore Primary)' : 'Activate AI Route Switch'}
+            {rerouted ? 'Restore primary route' : 'Activate bypass'}
           </button>
 
           <button
             type="button"
             onClick={resetSim}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900 px-3.5 py-2 text-xs font-semibold text-slate-300 hover:text-white transition"
+            className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-slate-100 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:text-slate-900 transition"
           >
             <RotateCcw className="h-3.5 w-3.5" />
             Reset
           </button>
         </div>
 
-        <div className="flex items-center gap-4 text-[11px] text-slate-300">
+        <div className="flex flex-wrap items-center gap-4 text-xs text-slate-700">
           <span className="flex items-center gap-1.5">
             <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" /> Optimal
           </span>
           <span className="flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-amber-400" /> Moderate / Advisory
+            <span className="h-2.5 w-2.5 rounded-full bg-blue-500" /> Moderate
           </span>
           <span className="flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-rose-500" /> Congested / Fault
+            <span className="h-2.5 w-2.5 rounded-full bg-amber-500" /> High congestion
+          </span>
+          <span className="flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-full bg-red-600" /> Fault
           </span>
         </div>
       </div>
 
-      {/* Main SVG Digital Twin Canvas + Selected Train Telemetry */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <div className="lg:col-span-8 glass-card rounded-2xl p-4 sm:p-6 overflow-x-auto">
-          <svg
-            viewBox="0 0 900 340"
-            className="w-full min-w-[640px] h-auto rounded-xl bg-[#050d1e] border border-slate-800/80"
-          >
-            {/* Subtle Grid */}
-            <defs>
-              <pattern id="twinGrid" width="30" height="30" patternUnits="userSpaceOnUse">
-                <path d="M 30 0 L 0 0 0 30" fill="none" stroke="rgba(56,189,248,0.06)" strokeWidth="1" />
-              </pattern>
-            </defs>
-            <rect width="900" height="340" fill="url(#twinGrid)" />
-
-            {/* Track Edges */}
-            <g strokeWidth="4" fill="none" strokeLinecap="round">
-              {/* Primary Trunk */}
-              <line x1="90" y1="165" x2="245" y2="165" stroke="#1e40af" />
-              <line
-                x1="245"
-                y1="165"
-                x2="430"
-                y2="165"
-                stroke={faultNode === 'TDL' ? '#e11d48' : '#1e40af'}
-                strokeDasharray={faultNode === 'TDL' ? '8 6' : undefined}
-              />
-              <line x1="430" y1="165" x2="640" y2="165" stroke="#1e40af" />
-
-              {/* RRTS Spur */}
-              <line x1="245" y1="165" x2="245" y2="65" stroke="#0891b2" />
-
-              {/* DFC / AI Bypass Route */}
-              <line
-                x1="245"
-                y1="165"
-                x2="430"
-                y2="275"
-                stroke={rerouted ? '#10b981' : '#334155'}
-                strokeDasharray={rerouted ? undefined : '6 6'}
-              />
-              <line
-                x1="430"
-                y1="275"
-                x2="640"
-                y2="165"
-                stroke={rerouted ? '#10b981' : '#334155'}
-                strokeDasharray={rerouted ? undefined : '6 6'}
-              />
-
-              {/* Freight Extension */}
-              <line x1="640" y1="165" x2="820" y2="250" stroke="#0284c7" />
-            </g>
-
-            {/* Station Nodes */}
-            {STATIONS.map((st) => {
-              const isFault = faultNode === st.id;
-              const nodeColor = isFault
-                ? '#f43f5e'
-                : st.congestion === 'High'
-                  ? '#f59e0b'
-                  : st.congestion === 'Moderate'
-                    ? '#38bdf8'
-                    : '#10b981';
-              return (
-                <g key={st.id} transform={`translate(${st.x}, ${st.y})`}>
-                  <circle r="16" fill={nodeColor} fillOpacity="0.16" />
-                  <circle r="8" fill="#0f172a" stroke={nodeColor} strokeWidth="3" />
-                  <text
-                    y="-22"
-                    textAnchor="middle"
-                    fill="#f8fafc"
-                    fontSize="11"
-                    fontWeight="600"
-                  >
-                    {st.name}
-                  </text>
-                  <text
-                    y="24"
-                    textAnchor="middle"
-                    fill="#94a3b8"
-                    fontSize="9"
-                  >
-                    {isFault ? 'CONGESTION FAULT' : st.congestion}
-                  </text>
-                </g>
-              );
-            })}
-
-            {/* Moving Trains */}
-            {trains.map((tr) => {
-              const activeRoute = rerouted ? tr.altRoute : tr.route;
-              const pos = interpolatePath(activeRoute, tr.progress);
-              const isSelected = tr.id === selectedTrainId;
-              const color =
-                tr.status === 'Delayed'
-                  ? '#f43f5e'
-                  : tr.status.includes('Rerouted')
-                    ? '#10b981'
-                    : '#22d3ee';
-              return (
-                <g
-                  key={tr.id}
-                  transform={`translate(${pos.x}, ${pos.y})`}
-                  onClick={() => setSelectedTrainId(tr.id)}
-                  className="cursor-pointer"
-                >
-                  {isSelected && <circle r="18" fill="none" stroke="#22d3ee" strokeWidth="1.5" strokeDasharray="3 3" />}
-                  <rect
-                    x="-13"
-                    y="-8"
-                    width="26"
-                    height="16"
-                    rx="5"
-                    fill="#040b18"
-                    stroke={color}
-                    strokeWidth="2.5"
-                  />
-                  <circle cx="0" cy="0" r="3" fill={color} />
-                  <text
-                    y="-14"
-                    textAnchor="middle"
-                    fill={color}
-                    fontSize="10"
-                    fontWeight="700"
-                  >
-                    {tr.id}
-                  </text>
-                </g>
-              );
-            })}
-          </svg>
-        </div>
+      {/* Geographic network + selected train telemetry */}
+      <div className="grid grid-cols-1 gap-4">
+        <GeographicNetwork trains={trains} rerouted={rerouted} faultNode={faultNode} selectedTrainId={selectedTrainId} onSelectTrain={setSelectedTrainId} />
 
         {/* Train Selector & Live Twin State Panel */}
-        <div className="lg:col-span-4 space-y-4">
-          <div className="glass-card rounded-2xl p-5 space-y-3">
-            <h2 className="text-sm font-bold text-white uppercase tracking-wider">
-              Select Simulated Consist
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="panel rounded-lg p-5 space-y-3">
+            <h2 className="text-sm font-bold text-slate-900 uppercase tracking-wider">
+              Simulated trains
             </h2>
             <div className="space-y-2">
               {trains.map((tr) => (
@@ -346,50 +366,50 @@ export default function DigitalTwinPage() {
                   key={tr.id}
                   type="button"
                   onClick={() => setSelectedTrainId(tr.id)}
-                  className={`w-full text-left rounded-xl p-3 border transition ${
+                  className={`w-full text-left rounded-md p-3 border transition ${
                     tr.id === selectedTrainId
-                      ? 'bg-cyan-500/15 border-cyan-400'
-                      : 'bg-slate-900/70 border-slate-800 hover:border-cyan-400/40'
+                      ? 'bg-blue-50 border-blue-200'
+                      : 'bg-slate-100 border-slate-200 hover:border-blue-200'
                   }`}
                 >
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-white flex items-center gap-1.5">
-                      <TrainFront className="h-3.5 w-3.5 text-cyan-400" />
+                    <span className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
+                      <TrainFront className="h-3.5 w-3.5 text-blue-800" />
                       {tr.name}
                     </span>
                     <span
-                      className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${
+                      className={`text-xs font-semibold px-2 py-0.5 rounded-full ${
                         tr.status === 'Delayed'
-                          ? 'bg-rose-500/20 text-rose-300'
+                          ? 'bg-red-600/20 text-rose-800'
                           : tr.status.includes('Rerouted')
-                            ? 'bg-emerald-500/20 text-emerald-300'
-                            : 'bg-cyan-500/20 text-cyan-200'
+                            ? 'bg-emerald-500/20 text-emerald-800'
+                            : 'bg-blue-50 text-blue-800'
                       }`}
                     >
                       {tr.status}
                     </span>
                   </div>
-                  <p className="text-[11px] text-slate-400 mt-1">{tr.tech}</p>
+                  <p className="text-xs text-slate-600 mt-1">{tr.tech}</p>
                 </button>
               ))}
             </div>
           </div>
 
-          <div className="glass-card rounded-2xl p-5 space-y-3 text-xs">
-            <h3 className="text-sm font-bold text-white">Selected Consist Telemetry</h3>
+          <div className="panel rounded-lg p-5 space-y-3 text-xs">
+            <h3 className="text-sm font-bold text-slate-900">Selected train telemetry</h3>
             <div className="grid grid-cols-2 gap-2.5">
-              <div className="rounded-xl bg-slate-950/70 border border-slate-800 p-3">
-                <p className="text-slate-400">Design Speed</p>
-                <p className="text-base font-bold text-cyan-300">{selectedTrain.speedKmh} km/h</p>
+              <div className="rounded-md bg-slate-100 border border-slate-200 p-3">
+                <p className="text-slate-600">Design Speed</p>
+                <p className="text-base font-bold text-blue-800">{selectedTrain.speedKmh} km/h</p>
               </div>
-              <div className="rounded-xl bg-slate-950/70 border border-slate-800 p-3">
-                <p className="text-slate-400">Simulated Delay</p>
-                <p className="text-base font-bold text-white">+{selectedTrain.delayMin} min</p>
+              <div className="rounded-md bg-slate-100 border border-slate-200 p-3">
+                <p className="text-slate-600">Simulated Delay</p>
+                <p className="text-base font-bold text-slate-900">+{selectedTrain.delayMin} min</p>
               </div>
             </div>
-            <div className="rounded-xl bg-slate-950/70 border border-slate-800 p-3">
-              <p className="text-slate-400 mb-1">Active Path</p>
-              <p className="font-mono text-cyan-200">
+            <div className="rounded-md bg-slate-100 border border-slate-200 p-3">
+              <p className="text-slate-600 mb-1">Scenario path</p>
+              <p className="font-mono text-blue-800">
                 {(rerouted ? selectedTrain.altRoute : selectedTrain.route).join(' → ')}
               </p>
             </div>
@@ -399,3 +419,4 @@ export default function DigitalTwinPage() {
     </div>
   );
 }
+

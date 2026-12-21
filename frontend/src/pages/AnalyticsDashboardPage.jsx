@@ -88,6 +88,7 @@ export default function AnalyticsDashboardPage() {
 
   const handleTabChange = async (tab) => {
     setActiveTab(tab);
+    setResult(null);
     const payloadMap = {
       delay: delayForm,
       maintenance: maintForm,
@@ -106,12 +107,12 @@ export default function AnalyticsDashboardPage() {
   return (
     <div className="space-y-7">
       <div className="space-y-3">
-        <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-cyan-400">
+        <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-blue-800">
           <Cpu className="h-4 w-4" />
-          Node.js Mathematical &amp; Rule-Based Analytics Engine
+          Rule-based modelling
         </div>
-        <h1 className="font-display text-3xl font-bold text-white">
-          AI Railway Analytics Dashboard
+        <h1 className="font-display text-3xl font-bold text-slate-900">
+          Scenario analytics
         </h1>
         <DemoBanner title="Demonstration & Simulated Predictions">
           {baseline?.simulationDisclaimer ||
@@ -130,11 +131,11 @@ export default function AnalyticsDashboardPage() {
           <button
             key={id}
             type="button"
-            onClick={() => handleTabChange(id)}
-            className={`flex items-center justify-center gap-2 rounded-xl px-4 py-3 text-xs sm:text-sm font-semibold border transition ${
+            onClick={() => handleTabChange(id)} disabled={running}
+            className={`flex items-center justify-center gap-2 rounded-md px-4 py-3 text-xs sm:text-sm font-semibold border transition ${
               activeTab === id
-                ? 'bg-cyan-500/20 border-cyan-400 text-cyan-200 shadow-lg shadow-cyan-500/15'
-                : 'bg-slate-900/70 border-slate-800 text-slate-300 hover:border-cyan-400/40'
+                ? 'bg-blue-50 border-blue-500 text-blue-800 shadow-sm'
+                : 'bg-slate-100 border-slate-200 text-slate-700 hover:border-blue-200'
             }`}
           >
             <Icon className="h-4 w-4 shrink-0" />
@@ -144,9 +145,9 @@ export default function AnalyticsDashboardPage() {
       </div>
 
       {/* Interactive Calculator + Result Panel */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <div className="lg:col-span-5 glass-card rounded-2xl p-6 space-y-5">
-          <h2 className="font-display text-lg font-bold text-white">
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
+        <div className="xl:col-span-5 panel rounded-lg p-6 space-y-5">
+          <h2 className="font-display text-lg font-bold text-slate-900">
             Sample Input Parameters (Simulated)
           </h2>
 
@@ -159,9 +160,9 @@ export default function AnalyticsDashboardPage() {
               className="space-y-4 text-xs"
             >
               <div>
-                <label className="flex justify-between text-slate-300 mb-1">
+                <label className="flex justify-between text-slate-700 mb-1">
                   <span>Corridor Traffic Density (%)</span>
-                  <span className="text-cyan-300 font-semibold">{delayForm.trafficDensityPct}%</span>
+                  <span className="text-blue-800 font-semibold">{delayForm.trafficDensityPct}%</span>
                 </label>
                 <input
                   type="range"
@@ -169,14 +170,14 @@ export default function AnalyticsDashboardPage() {
                   max={100}
                   value={delayForm.trafficDensityPct}
                   onChange={(e) => setDelayForm({ ...delayForm, trafficDensityPct: Number(e.target.value) })}
-                  className="w-full accent-cyan-400"
+                  className="w-full accent-blue-800"
                 />
               </div>
 
               <div>
-                <label className="flex justify-between text-slate-300 mb-1">
+                <label className="flex justify-between text-slate-700 mb-1">
                   <span>Fog / Monsoon Weather Severity (1–10)</span>
-                  <span className="text-cyan-300 font-semibold">{delayForm.weatherSeverity} / 10</span>
+                  <span className="text-blue-800 font-semibold">{delayForm.weatherSeverity} / 10</span>
                 </label>
                 <input
                   type="range"
@@ -184,16 +185,16 @@ export default function AnalyticsDashboardPage() {
                   max={10}
                   value={delayForm.weatherSeverity}
                   onChange={(e) => setDelayForm({ ...delayForm, weatherSeverity: Number(e.target.value) })}
-                  className="w-full accent-cyan-400"
+                  className="w-full accent-blue-800"
                 />
               </div>
 
               <div>
-                <label className="block text-slate-300 mb-1">Signalling Architecture</label>
+                <label className="block text-slate-700 mb-1">Signalling Architecture</label>
                 <select
                   value={delayForm.signallingMode}
                   onChange={(e) => setDelayForm({ ...delayForm, signallingMode: e.target.value })}
-                  className="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white"
+                  className="w-full rounded-lg bg-slate-100 border border-slate-200 px-3 py-2 text-sm text-slate-900"
                 >
                   <option value="fixed-block">Legacy Fixed-Block</option>
                   <option value="kavach-ei">Kavach 4.0 + Electronic Interlocking</option>
@@ -203,25 +204,25 @@ export default function AnalyticsDashboardPage() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-slate-300 mb-1">Train Speed (km/h)</label>
+                  <label className="block text-slate-700 mb-1">Train Speed (km/h)</label>
                   <input
                     type="number"
                     min={30}
                     max={320}
                     value={delayForm.speedKmh}
                     onChange={(e) => setDelayForm({ ...delayForm, speedKmh: Number(e.target.value) })}
-                    className="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white"
+                    className="w-full rounded-lg bg-slate-100 border border-slate-200 px-3 py-2 text-sm text-slate-900"
                   />
                 </div>
                 <div>
-                  <label className="block text-slate-300 mb-1">Segment Length (km)</label>
+                  <label className="block text-slate-700 mb-1">Segment Length (km)</label>
                   <input
                     type="number"
                     min={10}
                     max={1500}
                     value={delayForm.segmentLengthKm}
                     onChange={(e) => setDelayForm({ ...delayForm, segmentLengthKm: Number(e.target.value) })}
-                    className="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white"
+                    className="w-full rounded-lg bg-slate-100 border border-slate-200 px-3 py-2 text-sm text-slate-900"
                   />
                 </div>
               </div>
@@ -229,7 +230,7 @@ export default function AnalyticsDashboardPage() {
               <button
                 type="submit"
                 disabled={running}
-                className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:from-cyan-400 hover:to-blue-500 disabled:opacity-60 transition"
+                className="w-full inline-flex items-center justify-center gap-2 rounded-md bg-blue-800 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-900 disabled:opacity-60 transition"
               >
                 <Play className="h-4 w-4" />
                 {running ? 'Calculating...' : 'Run Delay Simulation'}
@@ -246,9 +247,9 @@ export default function AnalyticsDashboardPage() {
               className="space-y-4 text-xs"
             >
               <div>
-                <label className="flex justify-between text-slate-300 mb-1">
+                <label className="flex justify-between text-slate-700 mb-1">
                   <span>WILD Wheel-Impact Force (kN)</span>
-                  <span className="text-cyan-300 font-semibold">{maintForm.wheelImpactKn} kN</span>
+                  <span className="text-blue-800 font-semibold">{maintForm.wheelImpactKn} kN</span>
                 </label>
                 <input
                   type="range"
@@ -256,14 +257,14 @@ export default function AnalyticsDashboardPage() {
                   max={450}
                   value={maintForm.wheelImpactKn}
                   onChange={(e) => setMaintForm({ ...maintForm, wheelImpactKn: Number(e.target.value) })}
-                  className="w-full accent-cyan-400"
+                  className="w-full accent-blue-800"
                 />
               </div>
 
               <div>
-                <label className="flex justify-between text-slate-300 mb-1">
+                <label className="flex justify-between text-slate-700 mb-1">
                   <span>OMRS Axle Bearing Temperature (°C)</span>
-                  <span className="text-cyan-300 font-semibold">{maintForm.bearingTempC} °C</span>
+                  <span className="text-blue-800 font-semibold">{maintForm.bearingTempC} °C</span>
                 </label>
                 <input
                   type="range"
@@ -271,14 +272,14 @@ export default function AnalyticsDashboardPage() {
                   max={130}
                   value={maintForm.bearingTempC}
                   onChange={(e) => setMaintForm({ ...maintForm, bearingTempC: Number(e.target.value) })}
-                  className="w-full accent-cyan-400"
+                  className="w-full accent-blue-800"
                 />
               </div>
 
               <div>
-                <label className="flex justify-between text-slate-300 mb-1">
+                <label className="flex justify-between text-slate-700 mb-1">
                   <span>DAS Fiber Acoustic Vibration (dB)</span>
-                  <span className="text-cyan-300 font-semibold">{maintForm.fiberVibrationDb} dB</span>
+                  <span className="text-blue-800 font-semibold">{maintForm.fiberVibrationDb} dB</span>
                 </label>
                 <input
                   type="range"
@@ -286,26 +287,26 @@ export default function AnalyticsDashboardPage() {
                   max={95}
                   value={maintForm.fiberVibrationDb}
                   onChange={(e) => setMaintForm({ ...maintForm, fiberVibrationDb: Number(e.target.value) })}
-                  className="w-full accent-cyan-400"
+                  className="w-full accent-blue-800"
                 />
               </div>
 
               <div>
-                <label className="block text-slate-300 mb-1">Days Since Last USFD Car Scan</label>
+                <label className="block text-slate-700 mb-1">Days Since Last USFD Car Scan</label>
                 <input
                   type="number"
                   min={1}
                   max={365}
                   value={maintForm.daysSinceUsfd}
                   onChange={(e) => setMaintForm({ ...maintForm, daysSinceUsfd: Number(e.target.value) })}
-                  className="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white"
+                  className="w-full rounded-lg bg-slate-100 border border-slate-200 px-3 py-2 text-sm text-slate-900"
                 />
               </div>
 
               <button
                 type="submit"
                 disabled={running}
-                className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:from-cyan-400 hover:to-blue-500 transition"
+                className="w-full inline-flex items-center justify-center gap-2 rounded-md bg-blue-800 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-900 transition"
               >
                 <Play className="h-4 w-4" />
                 {running ? 'Evaluating...' : 'Simulate Fault Alerting'}
@@ -322,9 +323,9 @@ export default function AnalyticsDashboardPage() {
               className="space-y-4 text-xs"
             >
               <div>
-                <label className="flex justify-between text-slate-300 mb-1">
+                <label className="flex justify-between text-slate-700 mb-1">
                   <span>Scheduled Trains / Hour</span>
-                  <span className="text-cyan-300 font-semibold">{congForm.trainsPerHour} trains/hr</span>
+                  <span className="text-blue-800 font-semibold">{congForm.trainsPerHour} trains/hr</span>
                 </label>
                 <input
                   type="range"
@@ -332,14 +333,14 @@ export default function AnalyticsDashboardPage() {
                   max={55}
                   value={congForm.trainsPerHour}
                   onChange={(e) => setCongForm({ ...congForm, trainsPerHour: Number(e.target.value) })}
-                  className="w-full accent-cyan-400"
+                  className="w-full accent-blue-800"
                 />
               </div>
 
               <div>
-                <label className="flex justify-between text-slate-300 mb-1">
+                <label className="flex justify-between text-slate-700 mb-1">
                   <span>Mixed Traffic Heterogeneity (%)</span>
-                  <span className="text-cyan-300 font-semibold">{congForm.mixedTrafficRatioPct}%</span>
+                  <span className="text-blue-800 font-semibold">{congForm.mixedTrafficRatioPct}%</span>
                 </label>
                 <input
                   type="range"
@@ -347,16 +348,16 @@ export default function AnalyticsDashboardPage() {
                   max={100}
                   value={congForm.mixedTrafficRatioPct}
                   onChange={(e) => setCongForm({ ...congForm, mixedTrafficRatioPct: Number(e.target.value) })}
-                  className="w-full accent-cyan-400"
+                  className="w-full accent-blue-800"
                 />
               </div>
 
               <div>
-                <label className="block text-slate-300 mb-1">Traction Propulsion Mode</label>
+                <label className="block text-slate-700 mb-1">Traction Propulsion Mode</label>
                 <select
                   value={congForm.tractionType}
                   onChange={(e) => setCongForm({ ...congForm, tractionType: e.target.value })}
-                  className="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white"
+                  className="w-full rounded-lg bg-slate-100 border border-slate-200 px-3 py-2 text-sm text-slate-900"
                 >
                   <option value="diesel">Diesel Traction</option>
                   <option value="electric">Electrified Catenary</option>
@@ -367,11 +368,11 @@ export default function AnalyticsDashboardPage() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-slate-300 mb-1">Signalling Mode</label>
+                  <label className="block text-slate-700 mb-1">Signalling Mode</label>
                   <select
                     value={congForm.signallingMode}
                     onChange={(e) => setCongForm({ ...congForm, signallingMode: e.target.value })}
-                    className="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white"
+                    className="w-full rounded-lg bg-slate-100 border border-slate-200 px-3 py-2 text-sm text-slate-900"
                   >
                     <option value="fixed-block">Fixed-Block</option>
                     <option value="kavach-ei">Kavach 4.0 + EI</option>
@@ -379,14 +380,14 @@ export default function AnalyticsDashboardPage() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-slate-300 mb-1">Route Length (km)</label>
+                  <label className="block text-slate-700 mb-1">Route Length (km)</label>
                   <input
                     type="number"
                     min={10}
                     max={1500}
                     value={congForm.routeKm}
                     onChange={(e) => setCongForm({ ...congForm, routeKm: Number(e.target.value) })}
-                    className="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white"
+                    className="w-full rounded-lg bg-slate-100 border border-slate-200 px-3 py-2 text-sm text-slate-900"
                   />
                 </div>
               </div>
@@ -394,7 +395,7 @@ export default function AnalyticsDashboardPage() {
               <button
                 type="submit"
                 disabled={running}
-                className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:from-cyan-400 hover:to-blue-500 transition"
+                className="w-full inline-flex items-center justify-center gap-2 rounded-md bg-blue-800 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-900 transition"
               >
                 <Play className="h-4 w-4" />
                 {running ? 'Analyzing...' : 'Run Congestion & Energy Model'}
@@ -411,11 +412,11 @@ export default function AnalyticsDashboardPage() {
               className="space-y-4 text-xs"
             >
               <div>
-                <label className="block text-slate-300 mb-1">Primary Modernization Priority</label>
+                <label className="block text-slate-700 mb-1">Primary Modernization Priority</label>
                 <select
                   value={recForm.priority}
                   onChange={(e) => setRecForm({ ...recForm, priority: e.target.value })}
-                  className="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white"
+                  className="w-full rounded-lg bg-slate-100 border border-slate-200 px-3 py-2 text-sm text-slate-900"
                 >
                   <option value="capacity">Increase Line Capacity Without New Tracks</option>
                   <option value="safety">SIL-4 Collision Protection &amp; Interlocking</option>
@@ -426,11 +427,11 @@ export default function AnalyticsDashboardPage() {
               </div>
 
               <div>
-                <label className="block text-slate-300 mb-1">Corridor Archetype</label>
+                <label className="block text-slate-700 mb-1">Corridor Archetype</label>
                 <select
                   value={recForm.corridorType}
                   onChange={(e) => setRecForm({ ...recForm, corridorType: e.target.value })}
-                  className="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white"
+                  className="w-full rounded-lg bg-slate-100 border border-slate-200 px-3 py-2 text-sm text-slate-900"
                 >
                   <option value="mainline">Mixed Mainline Corridor</option>
                   <option value="metro">Urban Metro Corridor</option>
@@ -443,7 +444,7 @@ export default function AnalyticsDashboardPage() {
               <button
                 type="submit"
                 disabled={running}
-                className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:from-cyan-400 hover:to-blue-500 transition"
+                className="w-full inline-flex items-center justify-center gap-2 rounded-md bg-blue-800 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-900 transition"
               >
                 <Sparkles className="h-4 w-4" />
                 {running ? 'Evaluating...' : 'Generate Technology Stack'}
@@ -453,14 +454,14 @@ export default function AnalyticsDashboardPage() {
         </div>
 
         {/* Simulated Output Display */}
-        <div className="lg:col-span-7 glass-card rounded-2xl p-6 space-y-5">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+        <div className="xl:col-span-7 panel rounded-lg p-6 space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
             <div>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/15 border border-amber-400/35 px-2.5 py-0.5 text-[11px] font-semibold text-amber-300">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/15 border border-amber-400/35 px-2.5 py-0.5 text-xs font-semibold text-amber-800">
                 <AlertTriangle className="h-3 w-3" />
                 SIMULATED OUTPUT
               </span>
-              <h2 className="font-display text-lg font-bold text-white mt-1.5">
+              <h2 className="font-display text-lg font-bold text-slate-900 mt-1.5">
                 {result?.module || 'Calculation Output'}
               </h2>
             </div>
@@ -474,12 +475,12 @@ export default function AnalyticsDashboardPage() {
                   .map(([key, val]) => (
                     <div
                       key={key}
-                      className="rounded-xl bg-slate-950/70 border border-slate-800 p-3.5"
+                      className="rounded-md bg-slate-100 border border-slate-200 p-3.5"
                     >
-                      <p className="text-[11px] uppercase tracking-wider text-slate-400">
+                      <p className="text-xs uppercase tracking-wider text-slate-600">
                         {key.replace(/([A-Z])/g, ' $1')}
                       </p>
-                      <p className="text-base font-bold text-cyan-300 mt-1">{String(val)}</p>
+                      <p className="text-base font-bold text-blue-800 mt-1">{String(val)}</p>
                     </div>
                   ))}
               </div>
@@ -487,11 +488,11 @@ export default function AnalyticsDashboardPage() {
               {Object.entries(result.outputs)
                 .filter(([, v]) => Array.isArray(v))
                 .map(([key, arr]) => (
-                  <div key={key} className="rounded-xl bg-slate-900/60 border border-slate-800 p-4">
-                    <p className="text-xs font-semibold text-slate-200 mb-2 capitalize">
+                  <div key={key} className="rounded-md bg-slate-100 border border-slate-200 p-4">
+                    <p className="text-xs font-semibold text-slate-700 mb-2 capitalize">
                       {key.replace(/([A-Z])/g, ' $1')}
                     </p>
-                    <ul className="space-y-1.5 text-xs text-slate-300">
+                    <ul className="space-y-1.5 text-xs text-slate-700">
                       {arr.map((entry, idx) => (
                         <li key={idx}>• {entry}</li>
                       ))}
@@ -506,21 +507,21 @@ export default function AnalyticsDashboardPage() {
               {result.recommendations.map((rec, idx) => (
                 <div
                   key={idx}
-                  className="rounded-xl bg-slate-950/70 border border-cyan-500/20 p-4 space-y-1"
+                  className="rounded-md bg-slate-100 border border-blue-200 p-4 space-y-1"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <p className="text-sm font-bold text-cyan-300">{rec.technology}</p>
-                    <span className="text-[11px] text-slate-400">{rec.pptSlide}</span>
+                    <p className="text-sm font-bold text-blue-800">{rec.technology}</p>
+                    <span className="text-xs text-slate-600">{rec.pptSlide}</span>
                   </div>
-                  <p className="text-xs text-slate-300">{rec.reason}</p>
+                  <p className="text-xs text-slate-700">{rec.reason}</p>
                 </div>
               ))}
             </div>
           )}
 
           {result?.methodology && (
-            <p className="text-xs text-slate-400 border-t border-slate-800 pt-3">
-              <strong className="text-slate-300">Transparent Formula Basis:</strong> {result.methodology}
+            <p className="text-xs text-slate-600 border-t border-slate-200 pt-3">
+              <strong className="text-slate-700">Transparent Formula Basis:</strong> {result.methodology}
             </p>
           )}
         </div>
@@ -528,25 +529,25 @@ export default function AnalyticsDashboardPage() {
 
       {/* Baseline Demonstration Charts */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="glass-card rounded-2xl p-6 space-y-4">
+        <div className="panel rounded-lg p-6 space-y-4">
           <div>
-            <h3 className="text-base font-bold text-white">
+            <h3 className="text-base font-bold text-slate-900">
               Simulated Delay Curve: Fixed-Block vs Moving-Block
             </h3>
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-slate-600">
               Demonstration dataset illustrating peak-hour congestion smoothing
             </p>
           </div>
           <div className="h-64 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={corridorSeries}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
-                <XAxis dataKey="hour" stroke="#94a3b8" tick={{ fontSize: 11 }} />
-                <YAxis stroke="#94a3b8" tick={{ fontSize: 11 }} unit="m" />
+                <CartesianGrid strokeDasharray="3 3" stroke="#dbe2e8" />
+                <XAxis dataKey="hour" stroke="#526477" tick={{ fontSize: 11 }} />
+                <YAxis stroke="#526477" tick={{ fontSize: 11 }} unit="m" />
                 <Tooltip
                   contentStyle={{
-                    backgroundColor: '#0f172a',
-                    borderColor: 'rgba(34,211,238,0.35)',
+                    backgroundColor: '#ffffff',
+                    borderColor: '#dbe2e8',
                     borderRadius: '12px',
                   }}
                 />
@@ -563,8 +564,8 @@ export default function AnalyticsDashboardPage() {
                   type="monotone"
                   dataKey="movingBlockDelayMin"
                   name="Moving-Block Delay (min)"
-                  stroke="#22d3ee"
-                  fill="#22d3ee"
+                  stroke="#235d89"
+                  fill="#235d89"
                   fillOpacity={0.22}
                 />
               </AreaChart>
@@ -572,30 +573,30 @@ export default function AnalyticsDashboardPage() {
           </div>
         </div>
 
-        <div className="glass-card rounded-2xl p-6 space-y-4">
+        <div className="panel rounded-lg p-6 space-y-4">
           <div>
-            <h3 className="text-base font-bold text-white">
+            <h3 className="text-base font-bold text-slate-900">
               Simulated Propulsion Energy &amp; Tailpipe CO₂ Index
             </h3>
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-slate-600">
               Illustrative comparison reflecting GoA4 (15–30% savings) &amp; zero-emission Hydrogen fuel cells
             </p>
           </div>
           <div className="h-64 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={energyComparison}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
-                <XAxis dataKey="mode" stroke="#94a3b8" tick={{ fontSize: 10 }} />
-                <YAxis stroke="#94a3b8" tick={{ fontSize: 11 }} />
+                <CartesianGrid strokeDasharray="3 3" stroke="#dbe2e8" />
+                <XAxis dataKey="mode" stroke="#526477" tick={{ fontSize: 10 }} />
+                <YAxis stroke="#526477" tick={{ fontSize: 11 }} />
                 <Tooltip
                   contentStyle={{
-                    backgroundColor: '#0f172a',
-                    borderColor: 'rgba(34,211,238,0.35)',
+                    backgroundColor: '#ffffff',
+                    borderColor: '#dbe2e8',
                     borderRadius: '12px',
                   }}
                 />
                 <Legend />
-                <Bar dataKey="relativeEnergyIndex" name="Energy Index" fill="#38bdf8" radius={[5, 5, 0, 0]} />
+                <Bar dataKey="relativeEnergyIndex" name="Energy Index" fill="#397ba5" radius={[5, 5, 0, 0]} />
                 <Bar dataKey="co2Index" name="Tailpipe CO₂ Index" fill="#10b981" radius={[5, 5, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
@@ -605,3 +606,4 @@ export default function AnalyticsDashboardPage() {
     </div>
   );
 }
+

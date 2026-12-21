@@ -108,14 +108,14 @@ export default function ComparisonPage() {
     <div className="space-y-6">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-cyan-400">
+          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-blue-800">
             <GitCompare className="h-4 w-4" />
             Architectural Benchmarks
           </div>
-          <h1 className="font-display text-3xl font-bold text-white mt-1">
+          <h1 className="font-display text-3xl font-bold text-slate-900 mt-1">
             Technology Comparison Matrix
           </h1>
-          <p className="text-sm text-slate-400 mt-1">
+          <p className="text-sm text-slate-600 mt-1">
             Side-by-side comparison of legacy railway paradigms against next-generation systems cited in the PPT.
           </p>
         </div>
@@ -129,10 +129,10 @@ export default function ComparisonPage() {
             key={comp.id}
             type="button"
             onClick={() => setSelectedId(comp.id)}
-            className={`rounded-xl px-4 py-2 text-xs font-semibold border transition ${
+            className={`rounded-md px-4 py-2 text-xs font-semibold border transition ${
               selectedId === comp.id
-                ? 'bg-cyan-500 text-slate-950 border-cyan-400'
-                : 'bg-slate-900/80 text-slate-300 border-slate-800 hover:border-cyan-400/40'
+                ? 'bg-blue-800 text-white border-blue-200'
+                : 'bg-slate-100 text-slate-700 border-slate-200 hover:border-blue-200'
             }`}
           >
             {comp.title}
@@ -141,26 +141,26 @@ export default function ComparisonPage() {
       </div>
 
       {/* Comparison Table */}
-      <div className="glass-card rounded-2xl overflow-hidden">
-        <div className="px-6 py-4 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-display text-xl font-bold text-white">{active.title}</h2>
-          <span className="text-xs text-cyan-300">{active.slide}</span>
+      <div className="panel rounded-lg overflow-hidden">
+        <div className="px-6 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-display text-xl font-bold text-slate-900">{active.title}</h2>
+          <span className="text-xs text-blue-800">{active.slide}</span>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-sm">
             <thead>
-              <tr className="bg-slate-900/80 text-xs uppercase tracking-wider text-slate-400">
-                <th className="py-3.5 px-6 border-b border-slate-800">Evaluation Dimension</th>
-                <th className="py-3.5 px-6 border-b border-slate-800 text-amber-300">{active.legacyName}</th>
-                <th className="py-3.5 px-6 border-b border-slate-800 text-cyan-300">{active.modernName}</th>
+              <tr className="bg-slate-100 text-xs uppercase tracking-wider text-slate-600">
+                <th className="py-3.5 px-6 border-b border-slate-200">Evaluation Dimension</th>
+                <th className="py-3.5 px-6 border-b border-slate-200 text-amber-800">{active.legacyName}</th>
+                <th className="py-3.5 px-6 border-b border-slate-200 text-blue-800">{active.modernName}</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-800/80">
+            <tbody className="divide-y divide-slate-200">
               {active.rows.map((row) => (
-                <tr key={row.dimension} className="hover:bg-slate-900/40">
-                  <td className="py-4 px-6 font-semibold text-white">{row.dimension}</td>
-                  <td className="py-4 px-6 text-slate-300">{row.legacy}</td>
-                  <td className="py-4 px-6 text-cyan-100 font-medium">{row.modern}</td>
+                <tr key={row.dimension} className="hover:bg-slate-100">
+                  <td className="py-4 px-6 font-semibold text-slate-900">{row.dimension}</td>
+                  <td className="py-4 px-6 text-slate-700">{row.legacy}</td>
+                  <td className="py-4 px-6 text-blue-800 font-medium">{row.modern}</td>
                 </tr>
               ))}
             </tbody>
@@ -169,27 +169,27 @@ export default function ComparisonPage() {
       </div>
 
       {/* Chart */}
-      <div className="glass-card rounded-2xl p-6 space-y-3">
+      <div className="panel rounded-lg p-6 space-y-3">
         <div className="flex items-center justify-between">
-          <h3 className="text-base font-bold text-white">Quantitative &amp; Benchmark Profile</h3>
-          <span className="text-xs text-slate-400">Visual index comparison</span>
+          <h3 className="text-base font-bold text-slate-900">Quantitative &amp; Benchmark Profile</h3>
+          <span className="text-xs text-slate-600">Visual index comparison</span>
         </div>
         <div className="h-64 w-full">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={active.chartData}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
-              <XAxis dataKey="metric" stroke="#94a3b8" tick={{ fontSize: 11 }} />
-              <YAxis stroke="#94a3b8" tick={{ fontSize: 11 }} />
+              <CartesianGrid strokeDasharray="3 3" stroke="#dbe2e8" />
+              <XAxis dataKey="metric" stroke="#526477" tick={{ fontSize: 11 }} />
+              <YAxis stroke="#526477" tick={{ fontSize: 11 }} />
               <Tooltip
                 contentStyle={{
-                  backgroundColor: '#0f172a',
-                  borderColor: 'rgba(34,211,238,0.35)',
+                  backgroundColor: '#ffffff',
+                  borderColor: '#dbe2e8',
                   borderRadius: '12px',
                 }}
               />
               <Legend />
               <Bar dataKey="Legacy" name={active.legacyName} fill="#f59e0b" radius={[6, 6, 0, 0]} />
-              <Bar dataKey="NextGen" name={active.modernName} fill="#22d3ee" radius={[6, 6, 0, 0]} />
+              <Bar dataKey="NextGen" name={active.modernName} fill="#235d89" radius={[6, 6, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </div>
@@ -197,3 +197,4 @@ export default function ComparisonPage() {
     </div>
   );
 }
+
