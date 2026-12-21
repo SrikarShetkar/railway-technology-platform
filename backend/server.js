@@ -1,3 +1,4 @@
+import { pathToFileURL } from 'node:url';
 import express from 'express';
 import dotenv from 'dotenv';
 import helmet from 'helmet';
@@ -99,4 +100,6 @@ async function startServer() {
   }
 }
 
-startServer();
+export default app;
+if (!process.env.VERCEL && process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) startServer();
+
