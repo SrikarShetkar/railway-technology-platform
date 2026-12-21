@@ -1,3 +1,5 @@
+import { Suspense } from 'react';
+import { LoadingState } from '../components/CommonUI';
 import { useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { Activity, ArrowUpRight, BookOpen, ChartNoAxesCombined, ChevronRight, GitCompareArrows, Globe2, Home, Layers3, LogIn, LogOut, Menu, MessageSquare, Network, ShieldCheck, TrainFront, X } from 'lucide-react';
@@ -50,7 +52,7 @@ export default function DashboardLayout() {
       </aside>
       <div className="rail-app-main">
         <header className="rail-topbar"><div className="rail-topbar-left"><button className="rail-mobile-menu" onClick={()=>setOpen(true)} aria-label="Open menu"><Menu size={21}/></button><span className="rail-breadcrumb-root">Workspace</span><ChevronRight size={14} className="rail-breadcrumb-chevron"/><span className="rail-page-label">{pageTitle}</span></div><div className="rail-topbar-right"><span className="rail-source-pill"><span/> Research / demo environment</span><Link to="/research" className="rail-topbar-help">Sources <ArrowUpRight size={14}/></Link></div></header>
-        <main className="rail-main-content"><Outlet /></main>
+        <main className="rail-main-content"><Suspense fallback={<LoadingState label="Loading workspace…" />}><Outlet /></Suspense></main>
         <footer className="rail-footer"><span>RailScope · Railway technology intelligence</span><span>Reference information and simulated analyses. Verify before operational use.</span></footer>
       </div>
       <FeedbackModal open={feedback} onClose={()=>setFeedback(false)} />
