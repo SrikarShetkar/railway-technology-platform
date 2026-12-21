@@ -21,6 +21,7 @@ async function request(path, options = {}) {
 }
 
 export const api = {
+  getHealth: () => request('/health'),
   getOverview: () => request('/overview'),
 
   getTechnologies: (params = {}) => {
