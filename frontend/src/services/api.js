@@ -1,32 +1,22 @@
-const API_BASE = import.meta.env.VITE_API_URL || '/api';
-
+const API_BASE = (import.meta.env.VITE_API_URL || '/api').replace(/\/+$/, '');
 async function request(path, options = {}) {
   const token = localStorage.getItem('railtech_token');
-  const headers = {
-    'Content-Type': 'application/json',
-    ...(options.headers || {}),
-  };
-  if (token) {
-    headers.Authorization = `Bearer ${token}`;
+  const headers = { Accept:'application/json', ...(options.body ? {'Content-Type':'application/json'} : {}), ...options.headers };
+  if (token) headers.Authorization = `Bearer ${token}`;
+  const url = `${API_BASE}${path}`;
+  let response;
+  try { response = await fetch(url, {...options,headers,signal:options.signal || AbortSignal.timeout(15000)}); }
+  catch (cause) { throw new Error('Cannot reach the railway API. Start the backend and MongoDB; check the URL and port.',{cause}); }
+  const type = response.headers.get('content-type') || '';
+  if (!type.includes('application/json') && !type.includes('+json')) {
+    const err = new Error(`API returned ${type.includes('text/html') ? 'a web page instead of JSON' : 'a non-JSON response'} (HTTP ${response.status}). Check VITE_API_URL (include /api) and the backend proxy.`);
+    err.status=response.status; throw err;
   }
-
-  const response = await fetch(`${API_BASE}${path}`, {
-    ...options,
-    headers,
-  });
-
-  const payload = await response.json().catch(() => ({
-    success: false,
-    message: 'Unable to parse server response.',
-  }));
-
-  if (!response.ok || payload.success === false) {
-    const err = new Error(payload.message || `Request failed with status ${response.status}`);
-    err.status = response.status;
-    err.details = payload.errors;
-    throw err;
+  let payload;
+  try { payload=await response.json(); } catch { throw new Error('The API returned invalid JSON. Check the backend logs.'); }
+  if (!response.ok || payload?.success === false || !payload || typeof payload !== 'object') {
+    const err=new Error(payload?.message || `Request failed (HTTP ${response.status})`);err.status=response.status;err.details=payload?.errors;throw err;
   }
-
   return payload;
 }
 
@@ -79,3 +69,4 @@ export const api = {
   register: (body) => request('/auth/register', { method: 'POST', body: JSON.stringify(body) }),
   getMe: () => request('/auth/me'),
 };
+
