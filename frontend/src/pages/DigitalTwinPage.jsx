@@ -92,6 +92,7 @@ export default function DigitalTwinPage() {
   }, [playing]);
 
   const injectDelay = () => {
+    setRerouted(false);
     setFaultNode('TDL');
     setTrains((prev) =>
       prev.map((tr) =>
@@ -123,6 +124,7 @@ export default function DigitalTwinPage() {
     setRerouted(false);
     setTrains(INITIAL_TRAINS);
     setPlaying(true);
+    setSelectedTrainId(INITIAL_TRAINS[0].id);
   };
 
   const selectedTrain = trains.find((t) => t.id === selectedTrainId) || trains[0];
@@ -130,26 +132,26 @@ export default function DigitalTwinPage() {
   return (
     <div className="space-y-6">
       <div className="space-y-3">
-        <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-cyan-400">
+        <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-blue-800">
           <Network className="h-4 w-4" />
           Interactive Network Simulation
         </div>
-        <h1 className="font-display text-3xl font-bold text-white">
-          Railway Digital Twin Visualization
+        <h1 className="font-display text-3xl font-bold text-slate-900">
+          Network simulation
         </h1>
         <DemoBanner title="Simulated Network Twin">
-          Interactive virtual topology demonstrating real-time train movement, station congestion states,
+          Interactive virtual topology demonstrating animated train movement, station congestion states,
           bottleneck delay injection, and AI TMS / Multi-Agent route switching via the DFC bypass.
         </DemoBanner>
       </div>
 
       {/* Control Bar */}
-      <div className="glass-card rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+      <div className="panel rounded-lg p-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2.5">
           <button
             type="button"
             onClick={() => setPlaying((p) => !p)}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-cyan-500/20 border border-cyan-400/40 px-4 py-2 text-xs font-semibold text-cyan-200 hover:bg-cyan-500/30 transition"
+            className="inline-flex items-center gap-1.5 rounded-md bg-blue-50 border border-blue-200 px-4 py-2 text-xs font-semibold text-blue-800 hover:bg-blue-50 transition"
           >
             {playing ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
             {playing ? 'Pause Twin' : 'Resume Twin'}
@@ -158,59 +160,62 @@ export default function DigitalTwinPage() {
           <button
             type="button"
             onClick={injectDelay}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-amber-500/15 border border-amber-400/35 px-4 py-2 text-xs font-semibold text-amber-200 hover:bg-amber-500/25 transition"
+            className="inline-flex items-center gap-1.5 rounded-md bg-amber-500/15 border border-amber-400/35 px-4 py-2 text-xs font-semibold text-amber-800 hover:bg-amber-500/25 transition"
           >
             <AlertTriangle className="h-4 w-4" />
-            Simulate Tundla Bottleneck
+            Inject bottleneck
           </button>
 
           <button
             type="button"
             onClick={toggleRouteSwitch}
-            className={`inline-flex items-center gap-1.5 rounded-xl border px-4 py-2 text-xs font-semibold transition ${
+            className={`inline-flex items-center gap-1.5 rounded-md border px-4 py-2 text-xs font-semibold transition ${
               rerouted
-                ? 'bg-emerald-500/20 border-emerald-400 text-emerald-200'
-                : 'bg-blue-500/15 border-blue-400/35 text-blue-200 hover:bg-blue-500/25'
+                ? 'bg-emerald-500/20 border-emerald-400 text-emerald-800'
+                : 'bg-blue-50 border-blue-400/35 text-blue-800 hover:bg-blue-50'
             }`}
           >
             <GitBranch className="h-4 w-4" />
-            {rerouted ? 'AI Bypass Active (Restore Primary)' : 'Activate AI Route Switch'}
+            {rerouted ? 'Restore primary route' : 'Activate bypass'}
           </button>
 
           <button
             type="button"
             onClick={resetSim}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900 px-3.5 py-2 text-xs font-semibold text-slate-300 hover:text-white transition"
+            className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-slate-100 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:text-slate-900 transition"
           >
             <RotateCcw className="h-3.5 w-3.5" />
             Reset
           </button>
         </div>
 
-        <div className="flex items-center gap-4 text-[11px] text-slate-300">
+        <div className="flex flex-wrap items-center gap-4 text-xs text-slate-700">
           <span className="flex items-center gap-1.5">
             <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" /> Optimal
           </span>
           <span className="flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-amber-400" /> Moderate / Advisory
+            <span className="h-2.5 w-2.5 rounded-full bg-blue-500" /> Moderate
           </span>
           <span className="flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-rose-500" /> Congested / Fault
+            <span className="h-2.5 w-2.5 rounded-full bg-amber-500" /> High congestion
+          </span>
+          <span className="flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-full bg-red-600" /> Fault
           </span>
         </div>
       </div>
 
       {/* Main SVG Digital Twin Canvas + Selected Train Telemetry */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <div className="lg:col-span-8 glass-card rounded-2xl p-4 sm:p-6 overflow-x-auto">
+      <div className="grid grid-cols-1 gap-4">
+        <div className="panel rounded-lg p-4 sm:p-6 ">
           <svg
             viewBox="0 0 900 340"
-            className="w-full min-w-[640px] h-auto rounded-xl bg-[#050d1e] border border-slate-800/80"
+            className="w-full h-auto rounded-md bg-[#f6f8fa] border border-slate-200"
           >
             {/* Subtle Grid */}
             <defs>
               <pattern id="twinGrid" width="30" height="30" patternUnits="userSpaceOnUse">
-                <path d="M 30 0 L 0 0 0 30" fill="none" stroke="rgba(56,189,248,0.06)" strokeWidth="1" />
+                <path d="M 30 0 L 0 0 0 30" fill="none" stroke="rgba(51,65,85,0.08)" strokeWidth="1" />
               </pattern>
             </defs>
             <rect width="900" height="340" fill="url(#twinGrid)" />
@@ -262,16 +267,16 @@ export default function DigitalTwinPage() {
                 : st.congestion === 'High'
                   ? '#f59e0b'
                   : st.congestion === 'Moderate'
-                    ? '#38bdf8'
+                    ? '#397ba5'
                     : '#10b981';
               return (
                 <g key={st.id} transform={`translate(${st.x}, ${st.y})`}>
-                  <circle r="16" fill={nodeColor} fillOpacity="0.16" />
-                  <circle r="8" fill="#0f172a" stroke={nodeColor} strokeWidth="3" />
+                  <circle r="16" fill={nodeColor} fillOpacity="0.12" />
+                  <circle r="8" fill="#ffffff" stroke={nodeColor} strokeWidth="3" />
                   <text
                     y="-22"
                     textAnchor="middle"
-                    fill="#f8fafc"
+                    fill="#23374b"
                     fontSize="11"
                     fontWeight="600"
                   >
@@ -280,7 +285,7 @@ export default function DigitalTwinPage() {
                   <text
                     y="24"
                     textAnchor="middle"
-                    fill="#94a3b8"
+                    fill="#526477"
                     fontSize="9"
                   >
                     {isFault ? 'CONGESTION FAULT' : st.congestion}
@@ -299,22 +304,23 @@ export default function DigitalTwinPage() {
                   ? '#f43f5e'
                   : tr.status.includes('Rerouted')
                     ? '#10b981'
-                    : '#22d3ee';
+                    : '#235d89';
               return (
                 <g
                   key={tr.id}
                   transform={`translate(${pos.x}, ${pos.y})`}
                   onClick={() => setSelectedTrainId(tr.id)}
+                  role="button" tabIndex={0} aria-label={tr.name} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();setSelectedTrainId(tr.id);}}}
                   className="cursor-pointer"
                 >
-                  {isSelected && <circle r="18" fill="none" stroke="#22d3ee" strokeWidth="1.5" strokeDasharray="3 3" />}
+                  {isSelected && <circle r="18" fill="none" stroke="#235d89" strokeWidth="1.5" strokeDasharray="3 3" />}
                   <rect
                     x="-13"
                     y="-8"
                     width="26"
                     height="16"
                     rx="5"
-                    fill="#040b18"
+                    fill="#ffffff"
                     stroke={color}
                     strokeWidth="2.5"
                   />
@@ -335,10 +341,10 @@ export default function DigitalTwinPage() {
         </div>
 
         {/* Train Selector & Live Twin State Panel */}
-        <div className="lg:col-span-4 space-y-4">
-          <div className="glass-card rounded-2xl p-5 space-y-3">
-            <h2 className="text-sm font-bold text-white uppercase tracking-wider">
-              Select Simulated Consist
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="panel rounded-lg p-5 space-y-3">
+            <h2 className="text-sm font-bold text-slate-900 uppercase tracking-wider">
+              Simulated trains
             </h2>
             <div className="space-y-2">
               {trains.map((tr) => (
@@ -346,50 +352,50 @@ export default function DigitalTwinPage() {
                   key={tr.id}
                   type="button"
                   onClick={() => setSelectedTrainId(tr.id)}
-                  className={`w-full text-left rounded-xl p-3 border transition ${
+                  className={`w-full text-left rounded-md p-3 border transition ${
                     tr.id === selectedTrainId
-                      ? 'bg-cyan-500/15 border-cyan-400'
-                      : 'bg-slate-900/70 border-slate-800 hover:border-cyan-400/40'
+                      ? 'bg-blue-50 border-blue-200'
+                      : 'bg-slate-100 border-slate-200 hover:border-blue-200'
                   }`}
                 >
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-white flex items-center gap-1.5">
-                      <TrainFront className="h-3.5 w-3.5 text-cyan-400" />
+                    <span className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
+                      <TrainFront className="h-3.5 w-3.5 text-blue-800" />
                       {tr.name}
                     </span>
                     <span
-                      className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${
+                      className={`text-xs font-semibold px-2 py-0.5 rounded-full ${
                         tr.status === 'Delayed'
-                          ? 'bg-rose-500/20 text-rose-300'
+                          ? 'bg-red-600/20 text-rose-800'
                           : tr.status.includes('Rerouted')
-                            ? 'bg-emerald-500/20 text-emerald-300'
-                            : 'bg-cyan-500/20 text-cyan-200'
+                            ? 'bg-emerald-500/20 text-emerald-800'
+                            : 'bg-blue-50 text-blue-800'
                       }`}
                     >
                       {tr.status}
                     </span>
                   </div>
-                  <p className="text-[11px] text-slate-400 mt-1">{tr.tech}</p>
+                  <p className="text-xs text-slate-600 mt-1">{tr.tech}</p>
                 </button>
               ))}
             </div>
           </div>
 
-          <div className="glass-card rounded-2xl p-5 space-y-3 text-xs">
-            <h3 className="text-sm font-bold text-white">Selected Consist Telemetry</h3>
+          <div className="panel rounded-lg p-5 space-y-3 text-xs">
+            <h3 className="text-sm font-bold text-slate-900">Selected train telemetry</h3>
             <div className="grid grid-cols-2 gap-2.5">
-              <div className="rounded-xl bg-slate-950/70 border border-slate-800 p-3">
-                <p className="text-slate-400">Design Speed</p>
-                <p className="text-base font-bold text-cyan-300">{selectedTrain.speedKmh} km/h</p>
+              <div className="rounded-md bg-slate-100 border border-slate-200 p-3">
+                <p className="text-slate-600">Design Speed</p>
+                <p className="text-base font-bold text-blue-800">{selectedTrain.speedKmh} km/h</p>
               </div>
-              <div className="rounded-xl bg-slate-950/70 border border-slate-800 p-3">
-                <p className="text-slate-400">Simulated Delay</p>
-                <p className="text-base font-bold text-white">+{selectedTrain.delayMin} min</p>
+              <div className="rounded-md bg-slate-100 border border-slate-200 p-3">
+                <p className="text-slate-600">Simulated Delay</p>
+                <p className="text-base font-bold text-slate-900">+{selectedTrain.delayMin} min</p>
               </div>
             </div>
-            <div className="rounded-xl bg-slate-950/70 border border-slate-800 p-3">
-              <p className="text-slate-400 mb-1">Active Path</p>
-              <p className="font-mono text-cyan-200">
+            <div className="rounded-md bg-slate-100 border border-slate-200 p-3">
+              <p className="text-slate-600 mb-1">Active Path</p>
+              <p className="font-mono text-blue-800">
                 {(rerouted ? selectedTrain.altRoute : selectedTrain.route).join(' → ')}
               </p>
             </div>
@@ -399,3 +405,4 @@ export default function DigitalTwinPage() {
     </div>
   );
 }
+
