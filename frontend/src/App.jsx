@@ -1,18 +1,19 @@
+import { lazy } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from './hooks/useAuth';
 import { ToastProvider } from './hooks/useToast';
 import DashboardLayout from './layouts/DashboardLayout';
-import HomePage from './pages/HomePage';
-import GlobalTechnologiesPage from './pages/GlobalTechnologiesPage';
-import TechnologyDetailPage from './pages/TechnologyDetailPage';
-import IndiaProgressPage from './pages/IndiaProgressPage';
-import FutureInnovationsPage from './pages/FutureInnovationsPage';
-import AnalyticsDashboardPage from './pages/AnalyticsDashboardPage';
-import DigitalTwinPage from './pages/DigitalTwinPage';
-import ComparisonPage from './pages/ComparisonPage';
-import ResearchPage from './pages/ResearchPage';
-import AdminDashboardPage from './pages/AdminDashboardPage';
-import LoginPage from './pages/LoginPage';
+const HomePage = lazy(() => import('./pages/HomePage'));
+const GlobalTechnologiesPage = lazy(() => import('./pages/GlobalTechnologiesPage'));
+const TechnologyDetailPage = lazy(() => import('./pages/TechnologyDetailPage'));
+const IndiaProgressPage = lazy(() => import('./pages/IndiaProgressPage'));
+const FutureInnovationsPage = lazy(() => import('./pages/FutureInnovationsPage'));
+const AnalyticsDashboardPage = lazy(() => import('./pages/AnalyticsDashboardPage'));
+const DigitalTwinPage = lazy(() => import('./pages/DigitalTwinPage'));
+const ComparisonPage = lazy(() => import('./pages/ComparisonPage'));
+const ResearchPage = lazy(() => import('./pages/ResearchPage'));
+const AdminDashboardPage = lazy(() => import('./pages/AdminDashboardPage'));
+const LoginPage = lazy(() => import('./pages/LoginPage'));
 
 export default function App() {
   return (
@@ -40,3 +41,4 @@ export default function App() {
     </ToastProvider>
   );
 }
+
