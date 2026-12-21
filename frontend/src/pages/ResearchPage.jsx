@@ -45,14 +45,14 @@ export default function ResearchPage() {
     <div className="space-y-6">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-cyan-400">
+          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-blue-800">
             <BookOpen className="h-4 w-4" />
             Patents, Publications &amp; Technical Reports
           </div>
-          <h1 className="font-display text-3xl font-bold text-white mt-1">
+          <h1 className="font-display text-3xl font-bold text-slate-900 mt-1">
             Research &amp; References
           </h1>
-          <p className="text-sm text-slate-400 mt-1 max-w-2xl">
+          <p className="text-sm text-slate-600 mt-1 max-w-2xl">
             Complete catalog of patent filings, IEEE/arXiv papers, and institutional reports referenced
             throughout the presentation slides.
           </p>
@@ -66,22 +66,22 @@ export default function ResearchPage() {
       </DemoBanner>
 
       {/* Filters */}
-      <div className="glass-card rounded-2xl p-4 space-y-3">
+      <div className="panel rounded-lg p-4 space-y-3">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
           <div className="md:col-span-2 relative">
-            <Search className="h-4 w-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <Search className="h-4 w-4 text-slate-600 absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search patent code (e.g. EP1630059B1, US11387992B2), arXiv ID, or organization..."
-              className="w-full rounded-xl bg-slate-950/70 border border-slate-700 pl-10 pr-4 py-2.5 text-sm text-white placeholder-slate-500 focus:border-cyan-400 focus:outline-none"
+              className="w-full rounded-md bg-slate-100 border border-slate-200 pl-10 pr-4 py-2.5 text-sm text-slate-900 placeholder-slate-500 focus:border-blue-200 focus:outline-none"
             />
           </div>
           <select
             value={techFilter}
             onChange={(e) => setTechFilter(e.target.value)}
-            className="rounded-xl bg-slate-950/70 border border-slate-700 px-3 py-2.5 text-sm text-white focus:border-cyan-400 focus:outline-none"
+            className="rounded-md bg-slate-100 border border-slate-200 px-3 py-2.5 text-sm text-slate-900 focus:border-blue-200 focus:outline-none"
           >
             <option value="All">All Technologies</option>
             <option value="frmcs-5g-r">FRMCS (5G-R)</option>
@@ -108,8 +108,8 @@ export default function ResearchPage() {
               onClick={() => setType(t)}
               className={`rounded-lg px-3 py-1.5 text-xs font-medium transition ${
                 type === t
-                  ? 'bg-cyan-500 text-slate-950 font-semibold'
-                  : 'bg-slate-900/80 text-slate-300 border border-slate-800 hover:border-cyan-400/40'
+                  ? 'bg-blue-800 text-white font-semibold'
+                  : 'bg-slate-100 text-slate-700 border border-slate-200 hover:border-blue-200'
               }`}
             >
               {t}
@@ -125,40 +125,18 @@ export default function ResearchPage() {
       ) : items.length === 0 ? (
         <EmptyState />
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-          {items.map((item) => {
-            const Icon = item.type === 'Patent' ? Shield : item.type === 'Report' ? FileText : BookOpen;
-            const badgeColor =
-              item.type === 'Patent'
-                ? 'bg-cyan-500/15 text-cyan-300 border-cyan-400/30'
-                : item.type === 'Report'
-                  ? 'bg-emerald-500/15 text-emerald-300 border-emerald-400/30'
-                  : 'bg-blue-500/15 text-blue-300 border-blue-400/30';
-            return (
-              <article key={item._id} className="glass-card rounded-2xl p-5 flex flex-col justify-between gap-3">
-                <div className="space-y-2.5">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${badgeColor}`}>
-                      <Icon className="h-3 w-3" />
-                      {item.type}
-                    </span>
-                    <span className="text-[11px] text-slate-400">{item.sourceSlide}</span>
-                  </div>
-
-                  <h2 className="text-base font-bold text-white leading-snug">{item.title}</h2>
-                  <p className="text-xs font-mono text-cyan-300">{item.codeOrRef}</p>
-                  <p className="text-xs text-slate-300 leading-relaxed">{item.summary}</p>
-                </div>
-
-                <div className="border-t border-slate-800/80 pt-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
-                  <span>Domain: <strong className="text-slate-200">{item.technologyName}</strong></span>
-                  {item.organizations && <span>Org: {item.organizations}</span>}
-                </div>
-              </article>
-            );
-          })}
-        </div>
+        <section className="panel overflow-hidden">
+          <div className="px-5 py-3 border-b border-slate-200 text-sm font-semibold">{items.length} reference records</div>
+          <div className="divide-y divide-slate-200">{items.map(item => (
+            <article key={item._id} className="p-5 grid grid-cols-1 md:grid-cols-[110px_1fr_150px] gap-4">
+              <div><span className="inline-block text-xs font-semibold bg-slate-100 px-2 py-1 rounded text-slate-700">{item.type}</span><p className="text-xs text-slate-500 mt-2">{item.sourceSlide}</p></div>
+              <div><h2 className="font-semibold text-slate-900">{item.title}</h2><p className="text-xs font-mono text-blue-800 mt-1 break-words">{item.codeOrRef}</p><p className="text-sm text-slate-600 mt-2">{item.summary}</p></div>
+              <div><p className="text-xs text-slate-500">Technology</p><p className="text-sm font-medium text-slate-800">{item.technologyName}</p>{item.organizations&&<p className="text-xs text-slate-600 mt-2">{item.organizations}</p>}</div>
+            </article>
+          ))}</div>
+        </section>
       )}
     </div>
   );
 }
+
