@@ -31,15 +31,6 @@ export default function LoginPage() {
     }
   };
 
-  const fillAdminDemo = () => {
-    setMode('login');
-    setForm({
-      name: '',
-      email: 'admin@railtech.local',
-      password: 'RailAdmin@2026',
-    });
-  };
-
   return (
     <div className="max-w-md mx-auto py-8">
       <div className="glass-card rounded-3xl p-7 space-y-6 border border-cyan-400/25">
@@ -51,7 +42,7 @@ export default function LoginPage() {
             {mode === 'login' ? 'Sign In to RailTech' : 'Create Platform Account'}
           </h1>
           <p className="text-xs text-slate-400">
-            JWT authentication with bcryptjs password hashing &amp; role-based admin authorization
+            Secure account access for workspace administration
           </p>
         </div>
 
@@ -139,19 +130,7 @@ export default function LoginPage() {
           </button>
         </form>
 
-        <div className="rounded-xl border border-cyan-500/20 bg-cyan-500/5 p-3.5 text-xs space-y-2">
-          <p className="font-semibold text-cyan-300">Seeded Administrator Account (Demo)</p>
-          <p className="text-slate-300 font-mono">
-            Email: admin@railtech.local · Pass: RailAdmin@2026
-          </p>
-          <button
-            type="button"
-            onClick={fillAdminDemo}
-            className="text-xs font-semibold text-cyan-300 hover:text-cyan-200 underline underline-offset-4"
-          >
-            Fill Admin Credentials
-          </button>
-        </div>
+        <div className="rail-disclosure">Access to administration features is role-restricted. Contact the workspace administrator for an account. Do not use demonstration credentials in production.</div>
       </div>
     </div>
   );
