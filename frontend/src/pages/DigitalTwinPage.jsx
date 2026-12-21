@@ -208,9 +208,11 @@ export default function DigitalTwinPage() {
       {/* Main SVG Digital Twin Canvas + Selected Train Telemetry */}
       <div className="grid grid-cols-1 gap-4">
         <div className="panel rounded-lg p-4 sm:p-6 ">
+          <p className="md:hidden text-xs text-slate-600 mb-3">Scroll the network diagram horizontally to inspect stations.</p>
+          <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Scrollable railway network diagram">
           <svg
             viewBox="0 0 900 340"
-            className="w-full h-auto rounded-md bg-[#f6f8fa] border border-slate-200"
+            className="w-full min-w-[640px] h-auto rounded-md bg-[#f6f8fa] border border-slate-200"
           >
             {/* Subtle Grid */}
             <defs>
@@ -338,6 +340,7 @@ export default function DigitalTwinPage() {
               );
             })}
           </svg>
+          </div>
         </div>
 
         {/* Train Selector & Live Twin State Panel */}
